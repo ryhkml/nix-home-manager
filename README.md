@@ -17,23 +17,31 @@ The config uses flakes, not `nix-channel`. `flake.lock` pins every input. The fl
 
     On immutable distros such as Silverblue, use the [Determinate Systems installer](https://github.com/DeterminateSystems/nix-installer) instead. This installer enables flakes for you.
 
-2. Clone, build, and activate:
+2. Clone the repository and set your username:
 
     ```sh
     git clone https://github.com/ryhkml/nix-home-manager ~/.config/home-manager
     cd ~/.config/home-manager
-    nix build .#homeConfigurations.ryhkml.activationPackage
+    sed -i "s/username = \"ryhkml\"/username = \"$USER\"/" flake.nix
+    ```
+
+    The `username` value in `flake.nix` must match the output of `whoami`. The flake uses this value as the configuration name. It also sets `home.username` and `home.homeDirectory` to `/home/<username>`.
+
+3. Build and activate:
+
+    ```sh
+    nix build .#homeConfigurations.$USER.activationPackage
     ./result/activate
     ```
 
-3. Update the inputs and apply the config:
+4. Update the inputs and apply the config:
 
     ```sh
     nix flake update
-    home-manager switch --flake .#ryhkml
+    home-manager switch --flake .#$USER
     ```
 
-4. Upgrade Nix with the profile path:
+5. Upgrade Nix with the profile path:
 
     ```sh
     nix upgrade-nix --profile ~/.local/state/nix/profiles/profile
