@@ -27,7 +27,7 @@ let
     pname = "triforce-nvim";
     version = "50cdf54";
     src = builtins.fetchGit {
-      url = "https://github.com/DrKJeff16/triforce.nvim.git";
+      url = "https://github.com/greg17477/triforce.nvim.git";
       rev = "50cdf54df474dfec1663034e1cfee3bc8061be17";
     };
     dependencies = [ pkgs2511.vimPlugins.nvzone-volt ];
