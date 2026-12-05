@@ -14,7 +14,7 @@
     nixpkgs-langservers.url = "github:NixOS/nixpkgs/ff77533172372be5d4b8566100c73e96d9c57a50";
 
     # Ghostty, bumped independently of the main nixpkgs input.
-    nixpkgs-ghostty.url = "github:NixOS/nixpkgs/624af665418d3c65d544145b4d34ad696439570e";
+    nixpkgs-ghostty.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
 
     home-manager = {
       url = "github:nix-community/home-manager";
