@@ -63,10 +63,10 @@ local json_schemas = require("schemastore").json.schemas({
 	},
 })
 table.insert(json_schemas, {
-	name = "OpenAPI 3.0",
-	description = "OpenAPI 3.0 Specification",
+	name = "OpenAPI 3.0/3.1",
+	description = "OpenAPI Specification 3.0 and 3.1",
 	fileMatch = { "**/openapi/*.json", "openapi.json" },
-	url = "https://spec.openapis.org/oas/3.0/schema/2021-09-28",
+	url = "file://" .. vim.fn.stdpath("config") .. "/schemas/openapi.json",
 })
 table.insert(json_schemas, {
 	name = "Claude Code Settings (local)",
@@ -150,6 +150,12 @@ vim.lsp.config("rust_analyzer", {
 	settings = {
 		["rust-analyzer"] = {
 			diagnostics = {
+				enable = false,
+			},
+			-- Diagnostics are off, so the on-save cargo check only costs memory.
+			checkOnSave = false,
+			-- Priming every crate at startup is the largest memory spike.
+			cachePriming = {
 				enable = false,
 			},
 		},

@@ -31,6 +31,14 @@ local function prettier_plugins_range_args(self, ctx)
 	return vim.list_extend(args, prettier_formatter.range_args(self, ctx) or {})
 end
 
+local function is_lockfile(bufnr)
+	local base = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(bufnr), ":t")
+	return base:match("%.lock$") ~= nil
+		or base:match("%-lock%.json$") ~= nil
+		or base:match("%-lock%.ya?ml$") ~= nil
+		or base == "npm-shrinkwrap.json"
+end
+
 require("conform").setup({
 	formatters_by_ft = {
 		astro = { "prettier_plugins" },
@@ -62,10 +70,15 @@ require("conform").setup({
 	default_format_opts = {
 		lsp_format = "fallback",
 	},
-	format_on_save = {
-		lsp_format = "fallback",
-		timeout_ms = 1000,
-	},
+	format_on_save = function(bufnr)
+		if is_lockfile(bufnr) then
+			return nil
+		end
+		return {
+			lsp_format = "fallback",
+			timeout_ms = 1000,
+		}
+	end,
 	log_level = vim.log.levels.ERROR,
 	notify_on_error = true,
 	notify_no_formatters = false,
@@ -93,6 +106,12 @@ require("conform").setup({
 				"-filename",
 				"$FILENAME",
 			},
+		},
+		-- Cargo.lock has filetype toml, but cargo owns its layout
+		taplo = {
+			condition = function(_, ctx)
+				return ctx.filename:match("%.toml$") ~= nil
+			end,
 		},
 	},
 })
