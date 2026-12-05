@@ -2,7 +2,8 @@
   config,
   lib,
   pkgs,
-  # Extra nixpkgs instances and nixGL, supplied by flake.nix via extraSpecialArgs.
+  # Username, extra nixpkgs instances and nixGL, supplied by flake.nix via extraSpecialArgs.
+  username,
   pkgs2511,
   pkgsLangservers,
   pkgsGhostty,
@@ -392,8 +393,8 @@ in
   nixpkgs.config.allowUnfree = true;
 
   home = {
-    username = "ryhkml";
-    homeDirectory = "/home/ryhkml";
+    inherit username;
+    homeDirectory = "/home/${username}";
     stateVersion = "25.05";
     packages = with pkgs; [
       # # A

@@ -33,6 +33,9 @@
       # x86_64 only: bun, codegraph, gcloud, nodejs and rtk all fetch linux-x64
       # release binaries.
       system = "x86_64-linux";
+      # Set to the output of `whoami` on the target host. It names the
+      # configuration and sets home.username and home.homeDirectory.
+      username = "ryhkml";
       mkPkgs =
         src:
         import src {
@@ -41,10 +44,11 @@
         };
     in
     {
-      homeConfigurations."ryhkml" = home-manager.lib.homeManagerConfiguration {
+      homeConfigurations.${username} = home-manager.lib.homeManagerConfiguration {
         pkgs = mkPkgs nixpkgs;
         modules = [ ./home.nix ];
         extraSpecialArgs = {
+          inherit username;
           inherit (inputs) nixgl;
           pkgs2511 = mkPkgs inputs.nixpkgs-2511;
           pkgsLangservers = mkPkgs inputs.nixpkgs-langservers;
