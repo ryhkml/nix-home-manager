@@ -1,0 +1,4 @@
+nodeLinker: hoisted
+# dsh publishes release candidates that must be packaged on release day, so pnpm's
+# release age gate stays off; every tarball is pinned by the lockfile anyway.
+minimumReleaseAge: 0

@@ -23,6 +23,22 @@ let
         rev = rev;
       };
     };
+  triforceNvim = pkgs2511.vimUtils.buildVimPlugin {
+    pname = "triforce-nvim";
+    version = "50cdf54";
+    src = builtins.fetchGit {
+      url = "https://github.com/DrKJeff16/triforce.nvim.git";
+      rev = "50cdf54df474dfec1663034e1cfee3bc8061be17";
+    };
+    dependencies = [ pkgs2511.vimPlugins.nvzone-volt ];
+  };
+  # https://github.com/wheresryan22/anatomy
+  anatomySkill = pkgs.fetchFromGitHub {
+    owner = "wheresryan22";
+    repo = "anatomy";
+    rev = "v1.1.0";
+    hash = "sha256-12yCrOi8qSXpyla9iFqNyYjoo886rUqHNX0gNg3ZibM=";
+  };
   # Neovim stable from nixpkgs 25.11, including its compatible tree-sitter dependency set.
   neovimStable = pkgs2511.neovim-unwrapped;
   # vscode-langservers-extracted pinned to the last commit before nixpkgs rewrote it to
@@ -30,6 +46,23 @@ let
   # whose json/css server entrypoints require missing webpack chunks (962/920) → jsonls/cssls
   # crash on startup. This parent commit provides the working 4.10.0 build.
   langserversFixed = pkgsLangservers.vscode-langservers-extracted;
+  # asm-lsp 0.10.1 in this nixpkgs revision omits zstd, so zstd-sys cannot find
+  # libzstd. Drop once nixpkgs adds zstd to the package's buildInputs.
+  asmLsp = pkgs.asm-lsp.overrideAttrs (old: {
+    buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.zstd ];
+  });
+  # markitdown's test inputs pull speechrecognition, whose tests call live APIs.
+  # Building it without check inputs keeps the CLI and drops that dependency.
+  markitdownFixed =
+    (pkgs.python3Packages.toPythonApplication (
+      pkgs.python3Packages.markitdown.overridePythonAttrs (_: {
+        doCheck = false;
+        nativeCheckInputs = [ ];
+      })
+    )).overrideAttrs
+      (_: {
+        __structuredAttrs = true;
+      });
   # Bun only for x86_64-linux
   # https://github.com/oven-sh/bun/releases
   bunLatest = pkgs.bun.overrideAttrs (old: rec {
@@ -44,10 +77,10 @@ let
   # https://github.com/colbymchenry/codegraph/releases
   codegraphLatest = pkgs.stdenv.mkDerivation rec {
     pname = "codegraph";
-    version = "1.6.2";
+    version = "1.6.7";
     src = pkgs.fetchurl {
       url = "https://github.com/colbymchenry/codegraph/releases/download/v${version}/codegraph-linux-x64.tar.gz";
-      sha256 = "0a5q6x7nx5mz136llq7yf5llmpvy1c08cdvjrhfgna1114bg82pg";
+      sha256 = "05ks45igcgdkix2j1hvsmpq9i923cmyyh902zmgpr6akh3php4am";
     };
     sourceRoot = "codegraph-linux-x64";
     nativeBuildInputs = [
@@ -104,10 +137,10 @@ let
   # https://console.cloud.google.com/storage/browser/cloud-sdk-release
   gcloudLatest = pkgs.google-cloud-sdk.overrideAttrs (old: rec {
     pname = "google-cloud-sdk";
-    version = "589.0.0";
+    version = "594.0.1";
     src = pkgs.fetchurl {
       url = "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-sdk-${version}-linux-x86_64.tar.gz";
-      sha256 = "1w5p4k7kl2yf6zrlx9vqj4pqzsgwa30irhdskfapg9sq7z34j0cc";
+      sha256 = "12w2ib92zwg5v2ifdra33q2aiq9njz1gmp0mkvg4ny09vvxdk32z";
     };
     installCheckPhase = ''
       echo "Skip installCheckPhase"
@@ -124,10 +157,10 @@ let
   # https://go.dev/dl
   goLatest = pkgs.go.overrideAttrs (old: rec {
     pname = "go";
-    version = "1.27.3";
+    version = "1.27.4";
     src = pkgs.fetchurl {
       url = "https://go.dev/dl/go${version}.src.tar.gz";
-      sha256 = "1fr6gxvm13jz6xf9x23iys7dm7yzg7m65lbm4mmz0q7kbh1ljxvf";
+      sha256 = "16b0k96na5xaj4l7fwlnfzlj1aj67lb8gnw7fqbh237c39bvikvk";
     };
     # nixpkgs still ships the 1.26 copy of go_no_vendor_checks and its hunk no
     # longer applies to the 1.27 tree, which fails the whole build.
@@ -143,10 +176,10 @@ let
   # https://nodejs.org/en/download/prebuilt-binaries
   nodejsLatestLts = pkgs.stdenv.mkDerivation rec {
     pname = "nodejs";
-    version = "24.22.1";
+    version = "26.14.0";
     src = pkgs.fetchurl {
       url = "https://nodejs.org/dist/v${version}/node-v${version}-linux-x64.tar.xz";
-      sha256 = "1rlmf2kjmkpwhi5s11l0flr5xvpjd94bv9xm3y07p3vinsd2l5vc";
+      sha256 = "1wg8n37l6pbpzy0yryzgiw61sl5dn5iwikvsgqj5ksqmiqbxqwcx";
     };
     nativeBuildInputs = [ pkgs.gnutar ];
     installPhase = ''
@@ -163,10 +196,10 @@ let
   # https://github.com/h4ckf0r0day/obscura/releases
   obscuraLatest = pkgs.stdenv.mkDerivation rec {
     pname = "obscura";
-    version = "0.2.5";
+    version = "0.2.8";
     src = pkgs.fetchurl {
       url = "https://github.com/h4ckf0r0day/obscura/releases/download/v${version}/obscura-x86_64-linux-stealth.tar.gz";
-      sha256 = "0v1ii04ngs8qn2n9qm5my1x7bz5gd0xilvrs63y460ixazvmq5yr";
+      sha256 = "0if24nyxp6c7fncih1ppsrppzxqc3l3r5j96i2952sbgv89848yh";
     };
     # Two loose binaries, no wrapping directory.
     sourceRoot = ".";
@@ -181,13 +214,39 @@ let
       runHook postInstall
     '';
   };
-  # nixpkgs ships neither prettier-plugin-astro nor prettier-plugin-svelte on its
-  # own; both are bundled inside their language server behind a pnpm-hashed
-  # directory name, hence the glob.
+  # The prettier-plugin-svelte bundled in svelte-language-server resolves
+  # svelte@4, whose parser rejects Svelte 5 syntax such as {@render}. Plugin 4.x
+  # with svelte@5 parses both; svelte's CJS compiler is a self-contained bundle,
+  # so the two tarballs plus prettier form the whole dependency tree.
+  # https://github.com/sveltejs/prettier-plugin-svelte
+  prettierPluginSvelte = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "prettier-plugin-svelte";
+    version = "4.2.0";
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/prettier-plugin-svelte/-/prettier-plugin-svelte-${finalAttrs.version}.tgz";
+      hash = "sha256-nWB5601Yfd0w4eMewunTghSsNEXtY1IzijWYyqErHrE=";
+    };
+    svelte = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/svelte/-/svelte-5.58.1.tgz";
+      hash = "sha256-UQripMsfozRT+Put4OdB7hZIXto+mjJYFXVv6hQ4jc0=";
+    };
+    sourceRoot = "package";
+    installPhase = ''
+      runHook preInstall
+      dir=$out/lib/node_modules/prettier-plugin-svelte
+      mkdir -p $dir/node_modules/svelte
+      cp -r . $dir
+      tar -xzf $svelte --strip-components=1 -C $dir/node_modules/svelte
+      ln -s ${pkgs.prettier}/lib/node_modules/prettier $dir/node_modules/prettier
+      runHook postInstall
+    '';
+  });
+  # nixpkgs does not ship prettier-plugin-astro on its own; it is bundled inside
+  # its language server behind a pnpm-hashed directory name, hence the glob.
   prettierWithPlugins = pkgs.writeShellScriptBin "prettier-with-plugins" ''
     shopt -s nullglob
     astro=(${pkgs.astro-language-server}/lib/node_modules/astro-language-server/node_modules/.pnpm/prettier-plugin-astro@*/node_modules/prettier-plugin-astro/dist/index.js)
-    svelte=(${pkgs.svelte-language-server}/lib/node_modules/svelte-language-server/node_modules/.pnpm/prettier-plugin-svelte@*/node_modules/prettier-plugin-svelte/plugin.js)
+    svelte=(${prettierPluginSvelte}/lib/node_modules/prettier-plugin-svelte/plugin.js)
     args=()
     for plugin in "''${astro[0]}" "''${svelte[0]}"; do
       if [ -n "$plugin" ]; then
@@ -195,35 +254,35 @@ let
       fi
     done
     if [ ''${#args[@]} -eq 0 ]; then
-      echo "no prettier plugin found in the astro or svelte language server" >&2
+      echo "no prettier plugin found for astro or svelte" >&2
       exit 1
     fi
     exec ${pkgs.prettier}/bin/prettier "''${args[@]}" "$@"
   '';
-  # REA has no nixpkgs package; the published npm CLI is packaged with a
-  # production-only lockfile, so devDependencies stay out of the closure.
+  # REA has no nixpkgs package and ships its runtime dependencies bundled in the
+  # published tarball, so the tarball is unpacked as-is and wrapped with the
+  # newer Node runtime.
   # https://github.com/morluto/rea
-  reaAgentsLatest = pkgs.buildNpmPackage rec {
+  reaAgentsLatest = pkgs.stdenv.mkDerivation rec {
     pname = "rea-agents";
-    version = "6.8.0";
+    version = "7.0.0";
     src = pkgs.fetchurl {
       url = "https://registry.npmjs.org/rea-agents/-/rea-agents-${version}.tgz";
-      hash = "sha256-jVQux2qcs1BYS2CmycCIcG/4EtW7WwlMIMlbbcJWmLs=";
+      hash = "sha512-aIQx6EVG94lYF0B6CR9LZY0Su+rfhekljIgEdCrAvB/YwIeL9heJYgDDXvKn/2XIbuggNLAs512JmWmAodGMng==";
     };
     sourceRoot = "package";
-    npmDepsHash = "sha256-J7jSfZph5vA2sJVeBM0vYDEthOSpRwf0nCcRH1zQsJs=";
-    dontNpmBuild = true;
-    dontNpmPrune = true;
-    npmRebuildFlags = [ "--ignore-scripts" ];
-    postPatch = ''
-      cp ${./nix/rea-agents/package.json} package.json
-      cp ${./nix/rea-agents/package-lock.json} package-lock.json
-    '';
-    # Upstream requires Node 24.22.1, but buildNpmPackage builds against nixpkgs'
-    # older Node; only the final entry point needs the newer runtime.
-    postFixup = ''
-      substituteInPlace $out/bin/rea $out/bin/rea-agents \
-        --replace-fail '${pkgs.nodejs}/bin/node' '${nodejsLatestLts}/bin/node'
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    dontConfigure = true;
+    dontBuild = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/lib/node_modules/rea-agents
+      cp -r . $out/lib/node_modules/rea-agents
+      makeWrapper ${nodejsLatestLts}/bin/node $out/bin/rea \
+        --add-flags $out/lib/node_modules/rea-agents/scripts/rea.mjs
+      makeWrapper ${nodejsLatestLts}/bin/node $out/bin/rea-agents \
+        --add-flags $out/lib/node_modules/rea-agents/scripts/rea.mjs
+      runHook postInstall
     '';
     meta = {
       description = "Reverse engineer anything from your terminal or agent with one CLI and MCP server";
@@ -232,14 +291,83 @@ let
       mainProgram = "rea";
     };
   };
+  # DeepSeek Harness has no nixpkgs package; the published npm CLI is installed
+  # from a production-only pnpm lockfile with the hoisted (npm-like) layout.
+  # Plugins live outside the store in $DSH_HOME/profiles (default ~/.dsh), where
+  # dsh runs pnpm. Desktop has no Linux build upstream; use `dsh web`.
+  # https://github.com/deepseek-ai/deepseek-harness
+  dshLatest = pkgs.stdenv.mkDerivation (finalAttrs: {
+    pname = "dsh";
+    version = "0.2.2-rc.5";
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-${finalAttrs.version}.tgz";
+      hash = "sha256-Z9paPEWPRs0njg7satDjpE6Z/RMIfG8RobNiJokApSw=";
+    };
+    sourceRoot = "package";
+    postPatch = ''
+      cp ${./nix/dsh/package.json} package.json
+      cp ${./nix/dsh/pnpm-lock.yaml} pnpm-lock.yaml
+      cp ${./nix/dsh/pnpm-workspace.yaml} pnpm-workspace.yaml
+    '';
+    pnpmDeps = pkgs.fetchPnpmDeps {
+      inherit (finalAttrs)
+        pname
+        version
+        src
+        sourceRoot
+        postPatch
+        ;
+      fetcherVersion = 5;
+      hash = "sha256-+uqRNXbao3vUkje6VeNAndvF01436NUcqGGgVb9W1W0=";
+    };
+    nativeBuildInputs = [
+      pkgs.pnpm
+      pkgs.pnpmConfigHook
+      pkgs.makeWrapper
+    ];
+    dontBuild = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/lib/node_modules/@deepseek-ai
+      cp -r . $out/lib/node_modules/@deepseek-ai/dsh
+      makeWrapper ${nodejsLatestLts}/bin/node $out/bin/dsh \
+        --add-flags $out/lib/node_modules/@deepseek-ai/dsh/lib/bin.js \
+        --prefix PATH : ${lib.makeBinPath [ pkgs.pnpm ]}
+      runHook postInstall
+    '';
+    meta = {
+      description = "DeepSeek Harness: Everything is a Plugin";
+      homepage = "https://github.com/deepseek-ai/deepseek-harness";
+      license = lib.licenses.mit;
+      mainProgram = "dsh";
+    };
+  });
+  # jsonls 4.10.0 bundles vscode-json-languageservice 5.3.11, which rejects the
+  # $dynamicRef every official OpenAPI 3.1 schema uses and mis-evaluates
+  # unevaluatedProperties next to a sibling $ref. This dispatcher rewrites both
+  # so 3.1 documents validate; drop it once jsonls ships
+  # vscode-json-languageservice >= 6.0.0-next.2.
+  openapiSchema =
+    pkgs.runCommand "openapi-schema"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+        src = pkgs.fetchurl {
+          url = "https://spec.openapis.org/oas/3.1/schema/2025-09-15";
+          sha256 = "1vag4bw8b1zyn2hqdzm2niqahnfjr8z5il5zvrgpnk1nh98rb8yh";
+        };
+      }
+      ''
+        mkdir -p $out
+        python3 ${./nix/openapi/gen.py} $src $out/openapi.json
+      '';
   # RTK (Rust Token Killer) only for x86_64-linux
   # https://github.com/rtk-ai/rtk/releases
   rtkLatest = pkgs.stdenv.mkDerivation rec {
     pname = "rtk";
-    version = "1.0.1";
+    version = "1.3.0";
     src = pkgs.fetchurl {
       url = "https://github.com/rtk-ai/rtk/releases/download/v${version}/rtk-x86_64-unknown-linux-musl.tar.gz";
-      sha256 = "0dil02i2zpjr1r2189iy2zgzr90hfihhwvc6c5xbd6dprhxrr4av";
+      sha256 = "0qrim1m8f1rw9m190zvm1m1srpys9k14xaj2khd6m4hm249q9vyd";
     };
     phases = [ "installPhase" ];
     installPhase = ''
@@ -280,6 +408,7 @@ in
       cmus
       codegraphLatest
       # # D
+      dshLatest
       duf
       # # E
       exiftool
@@ -315,7 +444,7 @@ in
       lua
       lua-language-server
       # # M
-      markitdown
+      markitdownFixed
       minify
       mysql84
       # # N
@@ -344,6 +473,7 @@ in
       rtkLatest
       rustup
       # # S
+      selene
       shellcheck
       # # T
       tesseract
@@ -360,24 +490,20 @@ in
       langserversFixed
       # # W
       weathr
+      wrk
       # # Y
       yt-dlp
     ];
-    # REA's bundled skill lives in agent-owned directories, so the package cannot
-    # refresh it; run the skill-only sync after every switch.
-    activation.reaSkillSync = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if ! rea_skill_sync_output=$(HOME=${config.home.homeDirectory} PATH=${
-        lib.makeBinPath [ pkgs.procps ]
-      }:$PATH ${reaAgentsLatest}/bin/rea setup \
-        --skill-client claude_code \
-        --skill-client omp \
-        --yes --format json 2>&1); then
-        echo "warning: REA skill sync failed:" >&2
-        echo "$rea_skill_sync_output" >&2
-        echo "run rea setup --skill-client claude_code --skill-client omp --yes" >&2
-      fi
-    '';
     file = {
+      # REA reports a symlinked skill as unmanaged, so its own setup no longer
+      # installs the skill; both clients link straight to the packaged copy.
+      ".agents/skills/reverse-engineer-anything".source =
+        "${reaAgentsLatest}/lib/node_modules/rea-agents/skills/reverse-engineer-anything";
+      ".claude/skills/reverse-engineer-anything".source =
+        "${reaAgentsLatest}/lib/node_modules/rea-agents/skills/reverse-engineer-anything";
+      ".claude/skills/anatomy".source = anatomySkill;
+      ".dsh/skills/anatomy".source = anatomySkill;
+      ".config/nvim/schemas/openapi.json".source = "${openapiSchema}/openapi.json";
       ".bunfig.toml".text = ''
         smol = true
         telemetry = false
@@ -406,11 +532,8 @@ in
       ".curlrc".text = ''
         -s
         -L
-        -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+        -A "Mozilla/5.0 (X11; Linux x86_64; rv:160.0) Gecko/20100101 Firefox/160.0"
         -H "Cache-Control: no-cache, no-store, must-revalidate"
-        --retry 5
-        --retry-delay 5
-        --connect-timeout 30
       '';
       ".config/dunst/dunstrc".text = ''
         [global]
@@ -759,8 +882,8 @@ in
       # Update library
       cmusup = "cmus-remote -C clear; cmus-remote -C \"add ~/Music\"; cmus-remote -C \"update-cache -f\"";
       # Greatest abbreviations downloader ever
-      dlmp3 = "yt-dlp --embed-thumbnail -o \"%(channel)s - %(title)s.%(ext)s\" -f bestaudio -x --audio-format mp3 --audio-quality 320 ?";
-      dlmp4 = "yt-dlp --embed-thumbnail -S res,ext:mp4:m4a --recode mp4 ?";
+      dlmp3 = "yt-dlp --embed-thumbnail --embed-metadata -o \"%(channel)s - %(title)s.%(ext)s\" -f bestaudio -x --audio-format mp3 --audio-quality 320 ?";
+      dlmp4 = "yt-dlp --embed-thumbnail -S res,ext:mp4:m4a --remux-video mp4 ?";
       # Git
       gitpt = "set -l TAG_NAME (jq .version package.json -r); set -l TIMESTAMP (date +'%Y/%m/%d'); git tag -s $TAG_NAME -m \"$TIMESTAMP\"; git push origin $TAG_NAME";
       # Lazy
@@ -841,7 +964,6 @@ in
       end
       #
       set -U fish_greeting
-      set -gx CGO_ENABLED 1
       set -gx GOTELEMETRY off
       set -gx CLOUDSDK_PYTHON_SITEPACKAGES 1
       set -gx DOCKER_BUILDKIT 1
@@ -849,14 +971,14 @@ in
       set -gx GPG_TTY (tty)
       set -gx NODE_OPTIONS --max-old-space-size=8192
       set -gx XCURSOR_THEME Bibata-Original-Ice
+      # Antigravity
+      set -gx AGY_CLI_AUTO_COMPACT_OVERRIDE 600000
       # Cargo
       set -gx CARGO_BUILD_JOBS 4
       # FFrames
       set -gx FFRAMES_NUM_THREADS 4
-      # Opencode
-      set -gx OPENCODE_DISABLE_CLAUDE_CODE 1
-      set -gx OPENCODE_DISABLE_CLAUDE_CODE_PROMPT 1
-      set -gx OPENCODE_DISABLE_CLAUDE_CODE_SKILLS 1
+      # WM
+      set -gx WATERMARKS_HOOK_MODE clean
     '';
     functions = {
       "screenshot_entire_screen -S" = ''
@@ -1000,7 +1122,7 @@ in
           {
             type = "command";
             key = "Terminal Workspace: ";
-            text = "echo \"$(ghostty --version | head -1) + $(tmux -V)\"";
+            text = "env -u LD_LIBRARY_PATH ghostty --version | head -1";
             format = "{result}";
           }
           {
@@ -1021,26 +1143,26 @@ in
           {
             type = "command";
             key = "- ";
+            text = "(cargo --version | cut -d ' ' -f2) 2>/dev/null || echo -n 'ERROR'";
+            format = "cargo (Cargo) {result}";
+          }
+          {
+            type = "command";
+            key = "- ";
             text = "claude --version | awk '{print $1}'";
             format = "claude (Claude Code) {result}";
           }
           {
             type = "command";
             key = "- ";
+            text = "dsh --version 2>/dev/null";
+            format = "dsh (DeepSeek Harness) {result}";
+          }
+          {
+            type = "command";
+            key = "- ";
             text = "(git --version | cut -d ' ' -f3) 2>/dev/null || echo -n 'ERROR'";
             format = "git (Git) {result}";
-          }
-          {
-            type = "command";
-            key = "- ";
-            text = "go version | cut -d ' ' -f3- | cut -c3-";
-            format = "go (Go) {result}";
-          }
-          {
-            type = "command";
-            key = "- ";
-            text = "nix --version 2>/dev/null";
-            format = "{result}";
           }
           {
             type = "command";
@@ -1261,6 +1383,11 @@ in
           config = builtins.readFile ./nvim/plugins/conform.lua;
         }
         {
+          plugin = nvim-lint;
+          type = "lua";
+          config = builtins.readFile ./nvim/plugins/lint.lua;
+        }
+        {
           plugin = markdown-preview-nvim;
           type = "viml";
           config = ''
@@ -1299,16 +1426,21 @@ in
           type = "lua";
           config = builtins.readFile ./nvim/plugins/tabby.lua;
         }
-        vim-wakatime
         {
           plugin = myVimPlugin "nvzone/showkeys" "cb0a50296f11f1e585acffba8c253b9e8afc1f84";
           type = "lua";
           config = builtins.readFile ./nvim/plugins/showkeys.lua;
         }
+        nvzone-volt
+        {
+          plugin = triforceNvim;
+          type = "lua";
+          config = builtins.readFile ./nvim/plugins/triforce.lua;
+        }
       ];
       extraPackages = with pkgs; [
         # LSP and Fmt
-        asm-lsp
+        asmLsp
         asmfmt
         astro-language-server
         astyle
